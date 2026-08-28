@@ -22,6 +22,7 @@ from .person import Person
 from .person_external_identity import PersonExternalIdentity
 from .person_group import PersonGroup
 from .person_group_link import PersonGroupLink
+from .personal_access_token import PersonalAccessToken
 from .prompt import Prompt
 from .tag import Tag
 from .user import User, UserSettings
@@ -41,6 +42,7 @@ __all__ = [
     "ImmichAssetFace",
     "PersonGroup",
     "PersonGroupLink",
+    "PersonalAccessToken",
     "MomentTagLink",
     "MomentPersonLink",
     "WritingStreak",

@@ -22,6 +22,7 @@ from app.api.v1.endpoints import (
     oidc,
     people,
     people_groups,
+    personal_access_tokens,
     prompts,
     security,
     tags,
@@ -44,6 +45,8 @@ api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(oidc.router)
 api_router.include_router(users.router)
+api_router.include_router(personal_access_tokens.management_router)
+api_router.include_router(personal_access_tokens.integration_router)
 api_router.include_router(journals.router)
 api_router.include_router(entries.router)
 api_router.include_router(moments.router)
