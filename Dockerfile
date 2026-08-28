@@ -37,6 +37,15 @@ RUN uv sync --locked --no-editable --no-install-project
 FROM python:3.12-slim-bookworm AS runtime
 
 ARG REQUIRE_PLUS_FEATURES=false
+ARG VCS_REF=unknown
+ARG UPSTREAM_REF=3e98e79229e7a489a4f95084cf9be317be0b4bee
+
+LABEL org.opencontainers.image.title="Journiv PAT fork" \
+      org.opencontainers.image.source="https://github.com/journiv/journiv-app" \
+      org.opencontainers.image.version="0.1.0-beta.24-pat.1" \
+      org.opencontainers.image.revision="${VCS_REF}" \
+      org.opencontainers.image.base.revision="${UPSTREAM_REF}" \
+      org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
   PYTHONUNBUFFERED=1 \
