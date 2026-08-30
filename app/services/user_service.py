@@ -230,6 +230,7 @@ class UserService:
         if not user:
             raise UserNotFoundError("User not found")
 
+        password_changed = False
         # Handle password change if provided
         if user_data.current_password is not None and user_data.new_password is not None:
             # Check if user is OIDC user - OIDC users cannot change password
@@ -248,6 +249,8 @@ class UserService:
 
             # Update password
             user.password = get_password_hash(user_data.new_password)
+            user.auth_version += 1
+            password_changed = True
 
         # Update other fields
         if user_data.name is not None:
@@ -259,6 +262,8 @@ class UserService:
             self.session.add(user)
             self.session.commit()
             self.session.refresh(user)
+            if password_changed:
+                self._cache_auth_version(user)
         except SQLAlchemyError as exc:
             self.session.rollback()
             log_error(exc, user_email=user.email)
@@ -663,9 +668,12 @@ class UserService:
         # Update fields
         update_data = _schema_dump(user_data, exclude_unset=True)
 
+        password_changed = False
         # Handle password separately
         if 'password' in update_data and update_data['password']:
             user.password = get_password_hash(update_data['password'])
+            user.auth_version += 1
+            password_changed = True
             del update_data['password']
 
         # Handle role separately - ensure it's an enum instance, not a string
@@ -685,6 +693,8 @@ class UserService:
             self.session.add(user)
             self.session.commit()
             self.session.refresh(user)
+            if password_changed:
+                self._cache_auth_version(user)
 
             log_info(f"Admin updated user: {user.email}")
         except IntegrityError as exc:
@@ -698,3 +708,17 @@ class UserService:
             raise
 
         return user
+
+    @staticmethod
+    def _cache_auth_version(user: User) -> None:
+        """Publish a session generation marker through the shared auth cache."""
+        from app.api import dependencies
+
+        cache = dependencies._get_user_cache()
+        if cache:
+            cache.set(
+                scope_id=str(user.id),
+                cache_type="auth_version",
+                value={"value": user.auth_version},
+                ttl_seconds=None,
+            )

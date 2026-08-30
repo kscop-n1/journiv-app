@@ -71,6 +71,11 @@ def test_pat_survives_password_change_and_plaintext_is_not_stored(session: Sessi
     assert context.token.journal_id == journal.id
     assert context.token.last_used_at is not None
 
+    owner.auth_version += 1
+    session.add(owner)
+    session.commit()
+    assert service.authenticate(raw_token).user.id == owner.id
+
 
 def test_pat_is_owner_bound_scoped_and_revocable(session: Session) -> None:
     owner, journal = _owner_and_journal(session, "owner")

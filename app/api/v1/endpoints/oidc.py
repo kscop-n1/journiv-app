@@ -246,8 +246,9 @@ async def oidc_callback(
         raise HTTPException(status_code=403, detail=str(exc)) from None
 
     # Create Journiv access and refresh tokens
-    access_token = create_access_token(data={"sub": str(user.id)})
-    refresh_token = create_refresh_token(data={"sub": str(user.id)})
+    token_data = {"sub": str(user.id), "auth_version": user.auth_version}
+    access_token = create_access_token(data=token_data)
+    refresh_token = create_refresh_token(data=token_data)
 
     # Get user timezone
     timezone = user_service.get_user_timezone(user.id)
