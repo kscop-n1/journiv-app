@@ -112,13 +112,20 @@ async def get_current_user(
         deleted_marker = cache.get(scope_id=user_id, cache_type="deleted")
         if deleted_marker:
             raise credentials_exception
+        auth_version_marker = cache.get(scope_id=user_id, cache_type="auth_version")
+        if auth_version_marker and payload.get("auth_version", 0) != auth_version_marker.get(
+            "value", 0
+        ):
+            raise _unauthorized("Session expired after credentials changed")
         cached_user = cache.get(scope_id=token_hash, cache_type="auth")
         if cached_user:
             try:
                 user = User.model_validate(cached_user)
-                if not user.is_active:
-                    raise credentials_exception
-                return user
+                if payload.get("auth_version", 0) == user.auth_version:
+                    if not user.is_active:
+                        raise credentials_exception
+                    return user
+                cache.delete(scope_id=token_hash, cache_type="auth")
             except Exception:
                 cache.delete(scope_id=token_hash, cache_type="auth")
 
@@ -126,6 +133,9 @@ async def get_current_user(
     user = UserService(session).get_user_by_id(user_id)
     if user is None:
         raise credentials_exception
+
+    if payload.get("auth_version", 0) != user.auth_version:
+        raise _unauthorized("Session expired after credentials changed")
 
     # Check if user is active
     if not user.is_active:
@@ -202,13 +212,20 @@ async def get_current_user_detached(
         deleted_marker = cache.get(scope_id=user_id, cache_type="deleted")
         if deleted_marker:
             raise credentials_exception
+        auth_version_marker = cache.get(scope_id=user_id, cache_type="auth_version")
+        if auth_version_marker and payload.get("auth_version", 0) != auth_version_marker.get(
+            "value", 0
+        ):
+            raise credentials_exception
         cached_user = cache.get(scope_id=token_hash, cache_type="auth")
         if cached_user:
             try:
                 user = User.model_validate(cached_user)
-                if not user.is_active:
-                    raise credentials_exception
-                return user
+                if payload.get("auth_version", 0) == user.auth_version:
+                    if not user.is_active:
+                        raise credentials_exception
+                    return user
+                cache.delete(scope_id=token_hash, cache_type="auth")
             except Exception:
                 cache.delete(scope_id=token_hash, cache_type="auth")
 
@@ -224,6 +241,9 @@ async def get_current_user_detached(
             session.expunge(user)
 
     if user is None:
+        raise credentials_exception
+
+    if payload.get("auth_version", 0) != user.auth_version:
         raise credentials_exception
 
     if not user.is_active:

@@ -63,6 +63,7 @@ class User(BaseModel, table=True):
         sa_column=Column(String(512), nullable=True)
     )
     last_login_at: Optional[datetime] = None
+    auth_version: int = Field(default=0, nullable=False)
 
     # Relations
     journals: List["Journal"] = Relationship(

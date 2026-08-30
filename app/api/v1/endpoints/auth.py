@@ -139,8 +139,9 @@ async def login(
             ) from None
 
         # Create tokens
-        access_token = create_access_token(data={"sub": str(user.id)})
-        refresh_token = create_refresh_token(data={"sub": str(user.id)})
+        token_data = {"sub": str(user.id), "auth_version": user.auth_version}
+        access_token = create_access_token(data=token_data)
+        refresh_token = create_refresh_token(data=token_data)
 
         # Set secure HttpOnly cookie for web video streaming
         # TODO: WIP.
@@ -232,8 +233,17 @@ async def refresh_token(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
+        if payload.get("auth_version", 0) != user.auth_version:
+            raise HTTPException(
+                status_code=401,
+                detail="Session expired after credentials changed",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
         # Create new access token only (do not rotate refresh token)
-        access_token = create_access_token(data={"sub": str(user.id)})
+        access_token = create_access_token(
+            data={"sub": str(user.id), "auth_version": user.auth_version}
+        )
 
         log_user_action(user.email, "refreshed access token", request_id=None)
         return Token(
@@ -301,8 +311,9 @@ async def login_for_access_token(
             ) from None
 
         # Create tokens
-        access_token = create_access_token(data={"sub": str(user.id)})
-        refresh_token = create_refresh_token(data={"sub": str(user.id)})
+        token_data = {"sub": str(user.id), "auth_version": user.auth_version}
+        access_token = create_access_token(data=token_data)
+        refresh_token = create_refresh_token(data=token_data)
 
         # # Set secure HttpOnly cookie for web video streaming
         # TODO: WIP.
