@@ -10,7 +10,7 @@ import typer
 from pydantic import ValidationError
 from rich.console import Console
 from rich.prompt import Prompt
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.core.database import engine
 from app.core.logging_config import log_info, log_warning
@@ -136,7 +136,7 @@ def claim_owner(
                 select(PersonalAccessToken).where(
                     PersonalAccessToken.user_id == expected_user_id,
                     PersonalAccessToken.journal_id == expected_journal_id,
-                    PersonalAccessToken.revoked_at.is_(None),
+                    col(PersonalAccessToken.revoked_at).is_(None),
                 )
             ).first()
             if active_pat is None:

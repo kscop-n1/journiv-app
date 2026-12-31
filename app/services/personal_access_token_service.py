@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.core.time_utils import ensure_utc, utc_now
@@ -94,7 +94,7 @@ class PersonalAccessTokenService:
             self._session.exec(
                 select(PersonalAccessToken)
                 .where(PersonalAccessToken.user_id == user_id)
-                .order_by(PersonalAccessToken.created_at.desc())
+                .order_by(col(PersonalAccessToken.created_at).desc())
             )
         )
 
